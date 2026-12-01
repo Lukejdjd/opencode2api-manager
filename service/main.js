@@ -19,14 +19,12 @@ var __toESM = (mod, isNodeMode, target) => {
   }
   target = mod != null ? __create(__getProtoOf(mod)) : {};
   const to = isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
-  if (mod && typeof mod === "object" || typeof mod === "function") {
-    for (let key of __getOwnPropNames(mod))
-      if (!__hasOwnProp.call(to, key))
-        __defProp(to, key, {
-          get: __accessProp.bind(mod, key),
-          enumerable: true
-        });
-  }
+  for (let key of __getOwnPropNames(mod))
+    if (!__hasOwnProp.call(to, key))
+      __defProp(to, key, {
+        get: __accessProp.bind(mod, key),
+        enumerable: true
+      });
   if (canCache)
     cache.set(mod, to);
   return to;
@@ -49,7 +47,7 @@ var __esm = (fn, res) => () => (fn && (res = fn(fn = 0)), res);
 var __require = /* @__PURE__ */ createRequire(import.meta.url);
 
 // node_modules/graceful-fs/polyfills.js
-var require_polyfills = __commonJS(function(exports, module) {
+var require_polyfills = __commonJS((exports, module) => {
   var constants = __require("constants");
   var origCwd = process.cwd;
   var cwd = null;
@@ -352,7 +350,7 @@ var require_polyfills = __commonJS(function(exports, module) {
 });
 
 // node_modules/graceful-fs/legacy-streams.js
-var require_legacy_streams = __commonJS(function(exports, module) {
+var require_legacy_streams = __commonJS((exports, module) => {
   var Stream = __require("stream").Stream;
   module.exports = legacy;
   function legacy(fs) {
@@ -449,7 +447,7 @@ var require_legacy_streams = __commonJS(function(exports, module) {
 });
 
 // node_modules/graceful-fs/clone.js
-var require_clone = __commonJS(function(exports, module) {
+var require_clone = __commonJS((exports, module) => {
   module.exports = clone;
   var getPrototypeOf = Object.getPrototypeOf || function(obj) {
     return obj.__proto__;
@@ -469,7 +467,7 @@ var require_clone = __commonJS(function(exports, module) {
 });
 
 // node_modules/graceful-fs/graceful-fs.js
-var require_graceful_fs = __commonJS(function(exports, module) {
+var require_graceful_fs = __commonJS((exports, module) => {
   var fs = __require("fs");
   var polyfills = require_polyfills();
   var legacy = require_legacy_streams();
@@ -827,7 +825,7 @@ GFS4: `);
 });
 
 // node_modules/retry/lib/retry_operation.js
-var require_retry_operation = __commonJS(function(exports, module) {
+var require_retry_operation = __commonJS((exports, module) => {
   function RetryOperation(timeouts, options) {
     if (typeof options === "boolean") {
       options = { forever: options };
@@ -956,7 +954,7 @@ var require_retry_operation = __commonJS(function(exports, module) {
 });
 
 // node_modules/retry/lib/retry.js
-var require_retry = __commonJS(function(exports) {
+var require_retry = __commonJS((exports) => {
   var RetryOperation = require_retry_operation();
   exports.operation = function(options) {
     var timeouts = exports.timeouts(options);
@@ -1040,7 +1038,7 @@ var require_retry = __commonJS(function(exports) {
 });
 
 // node_modules/signal-exit/signals.js
-var require_signals = __commonJS(function(exports, module) {
+var require_signals = __commonJS((exports, module) => {
   module.exports = [
     "SIGABRT",
     "SIGALRM",
@@ -1057,7 +1055,7 @@ var require_signals = __commonJS(function(exports, module) {
 });
 
 // node_modules/signal-exit/index.js
-var require_signal_exit = __commonJS(function(exports, module) {
+var require_signal_exit = __commonJS((exports, module) => {
   var process2 = global.process;
   var processOk = function(process3) {
     return process3 && typeof process3 === "object" && typeof process3.removeListener === "function" && typeof process3.emit === "function" && typeof process3.reallyExit === "function" && typeof process3.listeners === "function" && typeof process3.kill === "function" && typeof process3.pid === "number" && typeof process3.on === "function";
@@ -1210,7 +1208,7 @@ var require_signal_exit = __commonJS(function(exports, module) {
 });
 
 // node_modules/proper-lockfile/lib/mtime-precision.js
-var require_mtime_precision = __commonJS(function(exports, module) {
+var require_mtime_precision = __commonJS((exports, module) => {
   var cacheSymbol = Symbol();
   function probe(file, fs, callback) {
     const cachedPrecision = fs[cacheSymbol];
@@ -1249,7 +1247,7 @@ var require_mtime_precision = __commonJS(function(exports, module) {
 });
 
 // node_modules/proper-lockfile/lib/lockfile.js
-var require_lockfile = __commonJS(function(exports, module) {
+var require_lockfile = __commonJS((exports, module) => {
   var path = __require("path");
   var fs = require_graceful_fs();
   var retry = require_retry();
@@ -1474,7 +1472,7 @@ var require_lockfile = __commonJS(function(exports, module) {
 });
 
 // node_modules/proper-lockfile/lib/adapter.js
-var require_adapter = __commonJS(function(exports, module) {
+var require_adapter = __commonJS((exports, module) => {
   var fs = require_graceful_fs();
   function createSyncFs(fs2) {
     const methods = ["mkdir", "realpath", "stat", "rmdir", "utimes"];
@@ -1536,7 +1534,7 @@ var require_adapter = __commonJS(function(exports, module) {
 });
 
 // node_modules/proper-lockfile/index.js
-var require_proper_lockfile = __commonJS(function(exports, module) {
+var require_proper_lockfile = __commonJS((exports, module) => {
   var lockfile = require_lockfile();
   var { toPromise, toSync, toSyncOptions } = require_adapter();
   async function lock(file, options) {
@@ -2913,13 +2911,13 @@ var init_main = __esm(() => {
 // service/core.ts
 var exports_core = {};
 __export(exports_core, {
-  REPO: () => REPO,
-  assetName: () => assetName,
-  edit: () => edit,
-  mergeCatalog: () => mergeCatalog,
-  newer: () => newer,
+  validateArchiveEntries: () => validateArchiveEntries,
   parseConfig: () => parseConfig,
-  validateArchiveEntries: () => validateArchiveEntries
+  newer: () => newer,
+  mergeCatalog: () => mergeCatalog,
+  edit: () => edit,
+  assetName: () => assetName,
+  REPO: () => REPO
 });
 function parseConfig(text) {
   const errors = [];
@@ -3032,28 +3030,28 @@ import path4 from "node:path";
 // service/manager.ts
 var exports_manager = {};
 __export(exports_manager, {
-  atomic: () => atomic,
-  backup: () => backup,
-  connectProvider: () => connectProvider,
-  exclusive: () => exclusive,
-  health: () => health,
-  install: () => install,
-  installForkPatch: () => installForkPatch,
-  logs: () => logs,
-  patchForkSource: () => patchForkSource,
-  readLocalKey: () => readLocalKey,
-  release: () => release,
-  restoreStockGateway: () => restoreStockGateway,
-  saveSettings: () => saveSettings,
-  serviceControl: () => serviceControl,
-  setWarp: () => setWarp,
-  settings: () => settings,
-  snapshot: () => snapshot,
-  stageRelease: () => stageRelease,
-  stateDir: () => stateDir,
-  syncModels: () => syncModels,
+  warpPool: () => warpPool,
   update: () => update,
-  warpPool: () => warpPool
+  syncModels: () => syncModels,
+  stateDir: () => stateDir,
+  stageRelease: () => stageRelease,
+  snapshot: () => snapshot,
+  settings: () => settings,
+  setWarp: () => setWarp,
+  serviceControl: () => serviceControl,
+  saveSettings: () => saveSettings,
+  restoreStockGateway: () => restoreStockGateway,
+  release: () => release,
+  readLocalKey: () => readLocalKey,
+  patchForkSource: () => patchForkSource,
+  logs: () => logs,
+  installForkPatch: () => installForkPatch,
+  install: () => install,
+  health: () => health,
+  exclusive: () => exclusive,
+  connectProvider: () => connectProvider,
+  backup: () => backup,
+  atomic: () => atomic
 });
 
 // service/lock.ts
@@ -3108,60 +3106,46 @@ async function withManagerLock(directory, fn) {
 // service/fork-verification.ts
 import { createHash } from "node:crypto";
 
-// service/fork-source-manifest.ts
-var fork_source_manifest_default = {
-  "v1.4.7": {
-    "internal/identity/request.go": "983c5ebec0e5ea1bb1b989dcb955b12597edb4c74989dd047253cceb3c34ff28",
-    "internal/gateway/upstream.go": "e22e90e3926e9f8fc3c6e89ad935f165556e70f5b3b31e841c2ee444716742ec",
-    "internal/gateway/warp.go": "ac68fc12a126b69d8357a4d303c41def3a792187555ff8b4cdee5747e5109897",
-    "internal/gateway/gateway.go": "9fed1d7645fe6252712190b7fb1f332d73b7929e2240ab39eb44b7197ff93de7",
-    "internal/gateway/rotation.go": "fb286a36ed8508e1f7fd8e6e4396ba1dbe28165576b2d805cb0a31eeadb09086"
-  },
-  "v1.4.8": {
-    "internal/identity/request.go": "983c5ebec0e5ea1bb1b989dcb955b12597edb4c74989dd047253cceb3c34ff28",
-    "internal/gateway/upstream.go": "3b208c4be93a3e3e75ec6a14066a595855a58596bee7f0d0402edfdfa9c826f3",
-    "internal/gateway/warp.go": "f144c99cef91f4ed05d81307c054a1cd7d4c9bb3368c8764a88ce14feb830b6b",
-    "internal/gateway/gateway.go": "ee4fbf8a8b4bed0bdad0727734911ffa0f9c7bc60bf9fbb8562c2a17848d9fa2",
-    "internal/gateway/rotation.go": "3a90c14e1656cbb79ca36d63da42075427334771149a88de39600ac50cbdb595"
-  },
+// service/fork-function-manifest.ts
+var fork_function_manifest_default = {
   "v1.5.0": {
-    "internal/identity/request.go": "983c5ebec0e5ea1bb1b989dcb955b12597edb4c74989dd047253cceb3c34ff28",
-    "internal/gateway/upstream.go": "290861129f1381926702613d412c93b5d0b6f132fee153e05743126f53abe25c",
-    "internal/gateway/warp.go": "560807b80e8e8ba4de011de82e68df08af4565d33512105c3027a9aa18355550",
-    "internal/gateway/gateway.go": "cde128f93b66bb0c2b207c6ad96939da411875b3996ff8083232efc6ae8cdf6f",
-    "internal/gateway/rotation.go": "c2de44ab9809660fe5196a45b763886a3bd8c2d1eab4ae679b4671c2b7b35de5"
-  },
-  "v1.5.1": {
-    "internal/identity/request.go": "983c5ebec0e5ea1bb1b989dcb955b12597edb4c74989dd047253cceb3c34ff28",
-    "internal/gateway/upstream.go": "5248381b8751e195cda9b0dd8eab771e57e9b9ea052be2cd0664649d07e206b3",
-    "internal/gateway/warp.go": "1bbadc0e0ce2f24ad233fecf809dd586cca1a04d344894e615af900266bbecca",
-    "internal/gateway/gateway.go": "90302492d21324ca0d392075964a29a10fff5953c703cba2e68e9849654c9722",
-    "internal/gateway/rotation.go": "ab519363eab27e76eabb2e2a23a7d08ff9ef9c12f8dfd838ec2e1fb30c69eb4f"
+    "internal/gateway/upstream.go#setV1Headers": "9f2c4ddab3839d86264a3b5d8faa131b0e9b53d0fa96de06279c5a552bd2fb2a",
+    "internal/gateway/upstream.go#setV2Headers": "5e5f5d00edf22d2d6252ae8cc22aa5b0909f5e6a3d323cea8549032e7ff986cd",
+    "internal/identity/request.go#CanonicalSessionID": "489df04f889b7b2d9f960ed8775d9178a9f67931450e3325d6bed080d7085b21",
+    "internal/identity/request.go#DeriveRequestIDs": "e7af159f413d6a1a0fc47d663f1e9edab5f1dc7c791b0fa080774332bdb02949",
+    "internal/identity/request.go#RandomID": "3b1dbf5beabf88afae556c923d131175a2d71be6a62cb114655cf3e2d0031186",
+    "internal/identity/request.go#RandomProjectID": "57c565a9d1fe09f7e1b441e8173e7bdb3b82f9baa57f797aeda1f2a4f0f10251",
+    "internal/identity/request.go#RequestIDs": "bac9c617a2ae627e488dd75c58a556432fb2a41d09493222a78cd389e86e4ee3",
+    "internal/identity/request.go#base62Alphabet": "65e4da83c0c7f467b5c15ab4098b90e4cd0357274b5b780785d2489610e5b9ee",
+    "internal/identity/request.go#base62Fixed": "3cbfe702d5484ac4e9ad006951b1f01897b3b2abe12aa3c0d7d1b04abffaf063",
+    "internal/identity/request.go#bootNonce": "a83b93367ac7dc8be714812ed7b6e9aa93d0031c965c068f3864d619139c3798",
+    "internal/identity/request.go#canonicalSessionPattern": "bc55b07039ee254d1e242ae58db6eaa926440bed086163013ec9de46a331a4ac",
+    "internal/identity/request.go#claudeCodeSessionID": "86c1ba27fee559d63efd113ea548c53f93a2ec455fd90a232a20c3ecf031925d",
+    "internal/identity/request.go#claudeCodeSessionPattern": "7b8cb5a2cd7504c7c51fa905623bb899b18f7778311551750701f1171e59365a",
+    "internal/identity/request.go#conversationSeed": "4ea4ead343ac585d947b5d0a48c9a049ad285430ece8427fb3d6a59216b248a6",
+    "internal/identity/request.go#descendingTimePart": "78bab196696ff61c92383bb116dcc08f4a6ca02b067f705586e30133ba43ca24",
+    "internal/identity/request.go#descendingTimePartPattern": "4dad5f41ef67f1d30b1d0b2e1aa7ebc7c5f7c3e78769d4a00a6d49604a915348",
+    "internal/identity/request.go#firstUserTurn": "85b5a6bb5e8a86c8a6167392f666736bb2559327ff655281a78d7eb6d6b8c55e",
+    "internal/identity/request.go#isOfficialSessionID": "e360d080b5b95f9bc8021f99e1344dd237568585167d02c3cdf713186a5a9e99",
+    "internal/identity/request.go#mintBootNonce": "6c3de72afb831db85a8ac28d198edf23c6d9e37ce8ecdef40e1c484cb98754da",
+    "internal/identity/request.go#scopedSessionID": "350bd57a26ed19bdb92520bfe2756449e678669319804deaf15d6560c23f9cc4",
+    "internal/identity/request.go#sessionTimestampWindow": "4faa2b461550d276ebecaaae0ca957d68557a4b1bb57ee35cf151998082a604e"
   }
 };
 
 // service/fork-verification.ts
-function verifyForkFile(version, file, source) {
-  const files = fork_source_manifest_default[version];
-  const expected = files?.[file];
-  const actual = createHash("sha256").update(source.replace(/\r\n/g, `
-`)).digest("hex");
-  if (!expected || actual !== expected)
-    throw new Error("This gateway version needs patch review. Session routing source changed or is unverified: " + file);
+function matchForkDeclarations(actual) {
+  const keys = Object.keys(fork_function_manifest_default["v1.5.0"]);
+  if (Object.keys(actual).length === keys.length && keys.every((key) => actual[key] === fork_function_manifest_default["v1.5.0"][key]))
+    return "v1.5.0";
+  throw new Error("This gateway version needs patch review. A required identity or header declaration changed.");
 }
-var forkSourceFiles = Object.keys(fork_source_manifest_default["v1.5.0"]);
-function matchForkSource(files) {
-  for (const version of Object.keys(fork_source_manifest_default)) {
-    try {
-      for (const file of forkSourceFiles) {
-        if (typeof files[file] !== "string")
-          throw new Error("Missing source");
-        verifyForkFile(version, file, files[file]);
-      }
-      return version;
-    } catch {}
-  }
-  throw new Error("This gateway version needs patch review. Its session routing source differs from every reviewed implementation.");
+function verifyForkPatchSite(source) {
+  const normalized = source.replace(/\r\n/g, `
+`);
+  const declaration = normalized.match(/^func DeriveRequestIDs\([\s\S]*?^}/m)?.[0];
+  if (!declaration || createHash("sha256").update(declaration).digest("hex") !== "5e0b966c62b8d8de875806288c370e5bff432f1f95308212e5d8f61c739db189")
+    throw new Error("This gateway version needs patch review. The patch insertion function changed.");
 }
 var forkBehaviorTest = `package identity
 
@@ -3192,6 +3176,113 @@ func TestManagerForkAffinity(t *testing.T) {
       }
     })
   }
+}
+`;
+var forkHeaderTest = `package gateway
+
+import (
+ "net/http"
+ "testing"
+ "opencode2api/internal/identity"
+ wire "opencode2api/internal/protocol"
+)
+
+func TestManagerForkHeaders(t *testing.T) {
+ parent := identity.CanonicalSessionID("manager-parent")
+ fork := identity.CanonicalSessionID("manager-fork")
+ for _, protocol := range []wire.Protocol{wire.Chat, wire.Responses, wire.Anthropic} {
+  ids := identity.RequestIDs{Session: fork, ChildSession: fork}
+  for _, v2 := range []bool{false, true} {
+   header := http.Header{}
+   if v2 { setV2Headers(header, protocol, ids) } else { setV1Headers(header, protocol, nil, ids) }
+   if header.Get("x-opencode-session") != fork || header.Get("x-opencode-session-id") != fork {
+    t.Fatal("fork identity was not preserved in outgoing headers")
+   }
+  }
+  header := http.Header{}
+  setV2Headers(header, protocol, identity.RequestIDs{Session: parent, ChildSession: fork, ParentSession: parent})
+  if header.Get("x-opencode-session") != parent || header.Get("x-opencode-session-id") != fork {
+   t.Fatal("subagent parent affinity was not preserved")
+  }
+ }
+}
+`;
+
+// service/fork-inspector.ts
+var forkInspector = String.raw`package main
+
+import (
+ "bytes"
+ "crypto/sha256"
+ "encoding/json"
+ "fmt"
+ "go/ast"
+ "go/format"
+ "go/parser"
+ "go/scanner"
+ "go/token"
+ "os"
+ "path/filepath"
+)
+
+func main() {
+ if err := inspect(); err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
+}
+
+func inspect() error {
+ required := map[string][]string{
+  "internal/identity/request.go": {
+   "RequestIDs", "DeriveRequestIDs", "scopedSessionID", "CanonicalSessionID",
+   "isOfficialSessionID", "canonicalSessionPattern", "descendingTimePartPattern",
+   "sessionTimestampWindow", "descendingTimePart", "base62Alphabet", "base62Fixed",
+   "bootNonce", "mintBootNonce", "RandomID", "RandomProjectID",
+   "claudeCodeSessionPattern", "claudeCodeSessionID", "conversationSeed", "firstUserTurn",
+  },
+  "internal/gateway/upstream.go": {"setV1Headers", "setV2Headers"},
+ }
+ result := map[string]string{}
+ for relative, names := range required {
+  wanted := map[string]bool{}
+  for _, name := range names { wanted[name] = true }
+  fs := token.NewFileSet()
+  file, err := parser.ParseFile(fs, filepath.Join(os.Args[1], relative), nil, 0)
+  if err != nil { return err }
+  add := func(name string, node ast.Node) error {
+   if !wanted[name] { return nil }
+   key := relative + "#" + name
+   if _, ok := result[key]; ok { return fmt.Errorf("duplicate declaration: %s", key) }
+   var rendered bytes.Buffer
+   if err := format.Node(&rendered, fs, node); err != nil { return err }
+   var scan scanner.Scanner
+   scan.Init(token.NewFileSet().AddFile("", -1, rendered.Len()), rendered.Bytes(), nil, 0)
+   tokens := []string{}
+   for { _, kind, value := scan.Scan(); if kind == token.EOF { break }; tokens = append(tokens, kind.String(), value) }
+   if scan.ErrorCount != 0 { return fmt.Errorf("invalid declaration: %s", key) }
+   encoded, err := json.Marshal(tokens)
+   if err != nil { return err }
+   result[key] = fmt.Sprintf("%x", sha256.Sum256(encoded))
+   return nil
+  }
+  for _, decl := range file.Decls {
+   switch d := decl.(type) {
+   case *ast.FuncDecl:
+    if d.Recv == nil { if err := add(d.Name.Name, d); err != nil { return err } }
+   case *ast.GenDecl:
+    for _, spec := range d.Specs {
+     switch s := spec.(type) {
+     case *ast.TypeSpec:
+      if err := add(s.Name.Name, s); err != nil { return err }
+     case *ast.ValueSpec:
+      for _, name := range s.Names { if err := add(name.Name, s); err != nil { return err } }
+     }
+    }
+   }
+  }
+  for name := range wanted {
+   if _, ok := result[relative+"#"+name]; !ok { return fmt.Errorf("missing declaration: %s#%s", relative, name) }
+  }
+ }
+ return json.NewEncoder(os.Stdout).Encode(result)
 }
 `;
 
@@ -3422,7 +3513,7 @@ var macGoArchives = {
   x64: ["amd64", "2b799377704ef12db39bd254995d5c348c9cc8d86562ca817724390e56c38f43"]
 };
 function patchForkSource(original, mac, settingFile) {
-  verifyForkFile("v1.5.0", "internal/identity/request.go", original);
+  verifyForkPatchSite(original);
   original = original.replace(/\r\n/g, `
 `);
   const anchor = `	"net/http"
@@ -3431,6 +3522,7 @@ function patchForkSource(original, mac, settingFile) {
 `;
   if (!original.includes(anchor) || !original.includes(insert))
     throw new Error("Gateway source does not match the patch.");
+  const declaration = original.match(/^func DeriveRequestIDs\([\s\S]*?^}/m)[0];
   const macSetting = `
 var independentForkAffinity = func() bool {
   data, err := os.ReadFile(${JSON.stringify(settingFile)})
@@ -3442,7 +3534,7 @@ var independentForkAffinity = func() bool {
 }()
 `;
   return original.replace(anchor, anchor + `	"os"
-`).replace(insert, `	// A fork can keep its own stable upstream affinity.
+`).replace(declaration, declaration.replace(insert, `	// A fork can keep its own stable upstream affinity.
 	if ${mac ? "independentForkAffinity" : 'os.Getenv("OPENCODE2API_INDEPENDENT_FORK_AFFINITY") == "1"'} &&
 		r.Header.Get("x-opencode-parent-session-id") == "" &&
 		r.Header.Get("x-parent-session-id") == "" &&
@@ -3451,7 +3543,7 @@ var independentForkAffinity = func() bool {
 			signal = ownID
 		}
 	}
-` + insert) + (mac ? macSetting : "");
+` + insert)) + (mac ? macSetting : "");
 }
 async function installForkPatch(target) {
   if (!supportsForkPatch())
@@ -3496,13 +3588,8 @@ async function installForkPatch(target) {
     }
     await archive("https://codeload.github.com/jasonxu114514/opencode2api/zip/" + sourceRef, "source.zip", sourceHash);
     const source = path3.join(dir, "opencode2api-" + sourceDirectory);
-    const routingFiles = {};
-    for (const relative of forkSourceFiles)
-      routingFiles[relative] = await readFile2(path3.join(source, relative), "utf8");
-    const reviewedVersion = matchForkSource(routingFiles);
     const file = path3.join(source, "internal", "identity", "request.go");
     const original = await readFile2(file, "utf8");
-    await writeFile2(file, patchForkSource(original, mac, path3.join(stateDir, "settings.json")));
     let go = mac ? "go" : "go.exe";
     try {
       await exec2(go, ["version"], { timeout: 5000, windowsHide: true });
@@ -3515,12 +3602,23 @@ async function installForkPatch(target) {
         await archive("https://go.dev/dl/go1.27.4.windows-amd64.zip", "go.zip", "178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e");
       go = path3.join(dir, "go", "bin", mac ? "go" : "go.exe");
     }
+    const inspector = path3.join(dir, "inspect-fork.go");
+    await writeFile2(inspector, forkInspector);
+    const inspected = await exec2(go, ["run", "-buildvcs=false", inspector, source], {
+      cwd: source,
+      timeout: 300000,
+      windowsHide: true,
+      env: { ...process.env, CGO_ENABLED: "0", GOWORK: "off" }
+    });
+    const reviewedVersion = matchForkDeclarations(JSON.parse(inspected.stdout));
     const built = path3.join(dir, mac ? "opencode2api" : "opencode2api.exe");
     await writeFile2(file, patchForkSource(original, false, ""));
     const behaviorFile = path3.join(source, "internal", "identity", "manager_fork_test.go");
+    const headerTestFile = path3.join(source, "internal", "gateway", "manager_fork_test.go");
     await writeFile2(behaviorFile, forkBehaviorTest);
+    await writeFile2(headerTestFile, forkHeaderTest);
     try {
-      await exec2(go, ["test", "-buildvcs=false", "./internal/identity", "-run", "^TestManagerForkAffinity$"], {
+      await exec2(go, ["test", "-buildvcs=false", "./internal/identity", "./internal/gateway", "-run", "^TestManagerFork(Affinity|Headers)$"], {
         cwd: source,
         timeout: 300000,
         windowsHide: true,
@@ -3528,6 +3626,7 @@ async function installForkPatch(target) {
       });
     } finally {
       await rm(behaviorFile, { force: true });
+      await rm(headerTestFile, { force: true });
       await writeFile2(file, patchForkSource(original, mac, path3.join(stateDir, "settings.json")));
     }
     await exec2(go, [

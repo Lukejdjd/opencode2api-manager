@@ -1,5 +1,6 @@
 import { withManagerLock, assertLockValid } from "./lock";
-import { verifyForkFile, matchForkSource, forkSourceFiles, forkBehaviorTest } from "./fork-verification";
+import { verifyForkPatchSite, matchForkDeclarations, forkBehaviorTest, forkHeaderTest } from "./fork-verification";
+import { forkInspector } from "./fork-inspector";
 import { warpObservations } from "./warp-observations";
 import {
   readFile,
@@ -71,12 +72,13 @@ const macGoArchives = {
 } as const;
 
 export function patchForkSource(original: string, mac: boolean, settingFile: string) {
-  verifyForkFile("v1.5.0", "internal/identity/request.go", original);
+  verifyForkPatchSite(original);
   original = original.replace(/\r\n/g, "\n");
   const anchor = '\t"net/http"\n';
   const insert = "\tif signal == \"\" {\n";
   if (!original.includes(anchor) || !original.includes(insert))
     throw new Error("Gateway source does not match the patch.");
+  const declaration = original.match(/^func DeriveRequestIDs\([\s\S]*?^}/m)![0];
   // launchd does not inherit the Manager environment. Read the persisted
   // settings once at gateway startup, without changing the LaunchAgent.
   const macSetting = `
@@ -89,7 +91,7 @@ var independentForkAffinity = func() bool {
   return state.Enabled == nil || *state.Enabled
 }()
 `;
-  return original.replace(anchor, anchor + '\t"os"\n').replace(insert, `\t// A fork can keep its own stable upstream affinity.
+  return original.replace(anchor, anchor + '\t"os"\n').replace(declaration, declaration.replace(insert, `\t// A fork can keep its own stable upstream affinity.
 \tif ${mac ? "independentForkAffinity" : 'os.Getenv("OPENCODE2API_INDEPENDENT_FORK_AFFINITY") == "1"'} &&
 \t\tr.Header.Get("x-opencode-parent-session-id") == "" &&
 \t\tr.Header.Get("x-parent-session-id") == "" &&
@@ -98,7 +100,7 @@ var independentForkAffinity = func() bool {
 \t\t\tsignal = ownID
 \t\t}
 \t}
-` + insert) + (mac ? macSetting : "");
+` + insert)) + (mac ? macSetting : "");
 }
 
 export async function installForkPatch(target?: string) {
@@ -148,13 +150,8 @@ export async function installForkPatch(target?: string) {
       sourceHash,
     );
     const source = path.join(dir, "opencode2api-" + sourceDirectory);
-    const routingFiles: Record<string, string> = {};
-    for (const relative of forkSourceFiles)
-      routingFiles[relative] = await readFile(path.join(source, relative), "utf8");
-    const reviewedVersion = matchForkSource(routingFiles);
     const file = path.join(source, "internal", "identity", "request.go");
     const original = await readFile(file, "utf8");
-    await writeFile(file, patchForkSource(original, mac, path.join(stateDir, "settings.json")));
     let go = mac ? "go" : "go.exe";
     try {
       await exec(go, ["version"], { timeout: 5000, windowsHide: true });
@@ -170,19 +167,29 @@ export async function installForkPatch(target?: string) {
       );
       go = path.join(dir, "go", "bin", mac ? "go" : "go.exe");
     }
+    const inspector = path.join(dir, "inspect-fork.go");
+    await writeFile(inspector, forkInspector);
+    const inspected = await exec(go, ["run", "-buildvcs=false", inspector, source], {
+      cwd: source, timeout: 300000, windowsHide: true,
+      env: { ...process.env, CGO_ENABLED: "0", GOWORK: "off" },
+    });
+    const reviewedVersion = matchForkDeclarations(JSON.parse(inspected.stdout));
     const built = path.join(dir, mac ? "opencode2api" : "opencode2api.exe");
     // Exercise the environment-controlled patch on every platform. The macOS
     // startup setting is checked separately by compiling the installed source.
     await writeFile(file, patchForkSource(original, false, ""));
     const behaviorFile = path.join(source, "internal", "identity", "manager_fork_test.go");
+    const headerTestFile = path.join(source, "internal", "gateway", "manager_fork_test.go");
     await writeFile(behaviorFile, forkBehaviorTest);
+    await writeFile(headerTestFile, forkHeaderTest);
     try {
-      await exec(go, ["test", "-buildvcs=false", "./internal/identity", "-run", "^TestManagerForkAffinity$"], {
+      await exec(go, ["test", "-buildvcs=false", "./internal/identity", "./internal/gateway", "-run", "^TestManagerFork(Affinity|Headers)$"], {
         cwd: source, timeout: 300000, windowsHide: true,
         env: { ...process.env, CGO_ENABLED: "0", GOWORK: "off" },
       });
     } finally {
       await rm(behaviorFile, { force: true });
+      await rm(headerTestFile, { force: true });
       await writeFile(file, patchForkSource(original, mac, path.join(stateDir, "settings.json")));
     }
     await exec(go, ["build", "-buildvcs=false", "-trimpath", "-ldflags", "-s -w -X main.version=" + forkPatchBuild,
