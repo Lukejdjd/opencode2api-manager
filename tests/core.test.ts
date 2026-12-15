@@ -5,6 +5,7 @@ import {
   assetName,
   validateArchiveEntries,
   parseConfig,
+  pruneLocalFavorites,
 } from "../service/core";
 const config =
   "// keep this comment\n" +
@@ -103,6 +104,38 @@ test("friendly labels migrate raw IDs and follow upstream renames without overwr
   const custom = first.text.replace('"Model One"', '"My custom model"');
   expect(parseConfig(mergeCatalog(custom, [{ id: "m", name: "Model Two" }], first.managedNames).text).providers.opencode2api.models.m.name).toBe("My custom model");
   expect(parseConfig(mergeCatalog(renamed.text, [{ id: "m" }], renamed.managedNames).text).providers.opencode2api.models.m.name).toBe("Model Two");
+});
+test("favorite cleanup removes only unavailable local refs and preserves other providers", () => {
+  const local = (modelID: string) => ({ providerID: "opencode2api", modelID });
+  const refs = [local("gone"), { providerID: "opencode", modelID: "gone" }, local("current"), local("alias")];
+  const original = "// keep comment\n" + JSON.stringify({ favoriteModels: refs, defaultModel: "custom/m", plugins: ["keep"] });
+  const result = pruneLocalFavorites(original, new Set(["current", "alias"]), false);
+  expect(result.removed).toEqual(["gone"]);
+  expect(result.text).toContain("// keep comment");
+  expect(parseConfig(result.text)).toEqual({ favoriteModels: refs.slice(1), defaultModel: "custom/m", plugins: ["keep"] });
+  expect(pruneLocalFavorites(result.text, new Set(["current", "alias"]), false).text).toBe(result.text);
+  expect(() => pruneLocalFavorites(original, new Set(), false)).toThrow("favorites preserved");
+});
+
+test("favorite cleanup honors profile schema, surfaces, and monotonic timestamps", () => {
+  const stale = [{ providerID: "opencode2api", modelID: "gone" }];
+  const other = [{ providerID: "openai", modelID: "gone" }];
+  const doc = { version: 1, fields: {
+    favoriteModels: { value: stale, updatedAt: 200, surfaces: {
+      desktop: { value: [...stale, ...other], updatedAt: 300 },
+    } },
+    defaultModel: { value: "keep", updatedAt: 100 },
+  } };
+  const result = pruneLocalFavorites(JSON.stringify(doc), new Set(["current"]), true, 150);
+  const saved = parseConfig(result.text);
+  expect(saved.fields.favoriteModels.value).toEqual([]);
+  expect(saved.fields.favoriteModels.updatedAt).toBe(201);
+  expect(saved.fields.favoriteModels.surfaces.desktop.value).toEqual(other);
+  expect(saved.fields.favoriteModels.surfaces.desktop.updatedAt).toBe(301);
+  expect(saved.fields.defaultModel).toEqual(doc.fields.defaultModel);
+  expect(result.removed).toEqual(["gone"]);
+  const unknown = JSON.stringify({ ...doc, version: 2 });
+  expect(pruneLocalFavorites(unknown, new Set(["current"]), true).text).toBe(unknown);
 });
 test("versions compare numerically and reject prereleases", () => {
   expect(newer("v1.4.10", "v1.4.7")).toBe(true);

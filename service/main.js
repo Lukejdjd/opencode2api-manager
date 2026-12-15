@@ -2912,6 +2912,7 @@ var init_main = __esm(() => {
 var exports_core = {};
 __export(exports_core, {
   validateArchiveEntries: () => validateArchiveEntries,
+  pruneLocalFavorites: () => pruneLocalFavorites,
   parseConfig: () => parseConfig,
   newer: () => newer,
   mergeCatalog: () => mergeCatalog,
@@ -3036,6 +3037,39 @@ function validateArchiveEntries(entries) {
     if (!name || name.startsWith("/") || /^[A-Za-z]:/.test(name) || name.replaceAll("\\", "/").split("/").includes(".."))
       throw new Error("Unsafe archive path.");
   }
+}
+function pruneLocalFavorites(text, available, preferences, now = Date.now()) {
+  if (!available.size)
+    throw new Error("Empty model catalog; favorites preserved.");
+  const doc = parseConfig(text);
+  const removed = new Set;
+  let result = text;
+  const update = (refs, location, stamp) => {
+    if (!Array.isArray(refs))
+      return;
+    const keep = refs.filter((ref) => {
+      if (ref?.providerID !== "opencode2api" || typeof ref.modelID !== "string" || available.has(ref.modelID))
+        return true;
+      removed.add(ref.modelID);
+      return false;
+    });
+    if (keep.length === refs.length)
+      return;
+    result = edit(result, location, keep);
+    if (preferences)
+      result = edit(result, [...location.slice(0, -1), "updatedAt"], Math.max(now, Number.isFinite(stamp) ? stamp + 1 : now));
+  };
+  if (preferences) {
+    if (doc.version !== 1 || !doc.fields || typeof doc.fields !== "object")
+      return { text, removed: [] };
+    const entry = doc.fields.favoriteModels;
+    update(entry?.value, ["fields", "favoriteModels", "value"], entry?.updatedAt);
+    for (const [surface, own] of Object.entries(entry?.surfaces ?? {}))
+      update(own?.value, ["fields", "favoriteModels", "surfaces", surface, "value"], own?.updatedAt);
+  } else {
+    update(doc.favoriteModels, ["favoriteModels"]);
+  }
+  return { text: result, removed: [...removed] };
 }
 var REPO = "jasonxu114514/opencode2api";
 var init_core = __esm(() => {
@@ -3991,6 +4025,28 @@ async function syncModels() {
     await backup(s.providerPath);
     await atomic(s.providerPath, merged.text, original);
   }
+  const providerConfig = parseConfig(merged.text);
+  const models = providerConfig.providers?.opencode2api?.models ?? providerConfig.provider?.opencode2api?.models;
+  const available = new Set(Object.keys(models));
+  const removedFavorites = new Set;
+  const openchamberDir = process.env.OPENCHAMBER_DATA_DIR ? path3.resolve(process.env.OPENCHAMBER_DATA_DIR) : path3.join(os.homedir(), ".config", "openchamber");
+  for (const name of ["preferences.json", "settings.json"]) {
+    const file = path3.join(openchamberDir, name);
+    let originalFavorites;
+    try {
+      originalFavorites = await readFile2(file, "utf8");
+    } catch (error) {
+      if (error.code === "ENOENT")
+        continue;
+      throw error;
+    }
+    const cleaned = pruneLocalFavorites(originalFavorites, available, name === "preferences.json");
+    if (cleaned.text !== originalFavorites) {
+      await backup(file);
+      await atomic(file, cleaned.text, originalFavorites);
+      cleaned.removed.forEach((id) => removedFavorites.add(id));
+    }
+  }
   const result = {
     at: new Date().toISOString(),
     providerPath: s.providerPath,
@@ -3998,6 +4054,7 @@ async function syncModels() {
     count: merged.count,
     added: merged.added,
     removed: merged.removed,
+    removedFavorites: [...removedFavorites],
     changed: merged.text !== original
   };
   await atomic(path3.join(stateDir, "sync.json"), JSON.stringify(result));

@@ -165,3 +165,35 @@ export function validateArchiveEntries(entries: string[]) {
       throw new Error("Unsafe archive path.");
   }
 }
+
+export function pruneLocalFavorites(text: string, available: Set<string>, preferences: boolean, now = Date.now()) {
+  if (!available.size) throw new Error("Empty model catalog; favorites preserved.");
+  const doc = parseConfig(text);
+  const removed = new Set<string>();
+  let result = text;
+  const update = (refs: any, location: string[], stamp?: number) => {
+    if (!Array.isArray(refs)) return;
+    const keep = refs.filter((ref: any) => {
+      if (ref?.providerID !== "opencode2api" || typeof ref.modelID !== "string" || available.has(ref.modelID))
+        return true;
+      removed.add(ref.modelID);
+      return false;
+    });
+    if (keep.length === refs.length) return;
+    result = edit(result, location, keep);
+    if (preferences)
+      result = edit(result, [...location.slice(0, -1), "updatedAt"],
+        Math.max(now, Number.isFinite(stamp) ? stamp! + 1 : now));
+  };
+  if (preferences) {
+    if (doc.version !== 1 || !doc.fields || typeof doc.fields !== "object")
+      return { text, removed: [] as string[] };
+    const entry = doc.fields.favoriteModels;
+    update(entry?.value, ["fields", "favoriteModels", "value"], entry?.updatedAt);
+    for (const [surface, own] of Object.entries<any>(entry?.surfaces ?? {}))
+      update(own?.value, ["fields", "favoriteModels", "surfaces", surface, "value"], own?.updatedAt);
+  } else {
+    update(doc.favoriteModels, ["favoriteModels"]);
+  }
+  return { text: result, removed: [...removed] };
+}

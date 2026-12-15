@@ -21,6 +21,7 @@ export function fixtureRunner(directory: string) {
         count: 1,
         added: [],
       removed: [],
+      removedFavorites: [],
         changed: false,
         providerPath: s.providerPath,
         configPath: s.configPath,

@@ -37,7 +37,7 @@ Already have a gateway? Skip `install`; use `node cli/main.js settings` to inspe
 
 ## What runs automatically?
 
-- **Model sync:** every five minutes while OpenChamber or the OpenCode plugin is running. Uses Zen’s friendly names, follows upstream name changes for generated labels, and removes direct entries missing from the gateway’s nonempty catalog. Custom names and explicit aliases are preserved. The shared **Automatic model sync** setting controls both.
+- **Model sync:** every five minutes while OpenChamber or the OpenCode plugin is running. Uses Zen’s friendly names, follows upstream name changes for generated labels, and removes direct entries missing from the gateway’s nonempty catalog. Unavailable opencode2api favorites are also removed from the local OpenChamber profile. Custom names, explicit aliases and other providers’ favorites are preserved. The shared **Automatic model sync** setting controls both.
 - **Update checks:** hourly while either interface is active. Gateway updates require your action.
 - **Using both?** They share a lock and timestamps, so they don't repeat the same sync. Multiple OpenCode projects are coordinated too.
 - **No plugin installed?** `node cli/main.js watch` is the fallback; keep that terminal running.

@@ -127,3 +127,8 @@ This manager is MIT-licensed; bundled dependency notices are in THIRD_PARTY_NOTI
 Model names are obtained from Zen's public inference catalog and matched by model ID. This lookup only supplies labels; the local gateway remains the authority for which models are available. A name lookup failure leaves existing names in place and still permits local catalog synchronization.
 
 The Manager records generated labels in its private model-names.json state file so later official renames can be applied while preserving user edits. Names are written before the provider config with both the previous and replacement generated labels retained, allowing retries after a partial write.
+
+
+Each successful sync also removes unavailable opencode2api favorites from the local OpenChamber profile and its legacy settings mirror. Favorites belonging to other providers and available explicit aliases are preserved. Profile timestamps are advanced so removed favorites do not return through an older preference value. Changed files are backed up and checked for concurrent edits before being replaced. A failed or empty gateway catalog never clears favorites.
+
+The cleanup uses OPENCHAMBER_DATA_DIR when configured, otherwise ~/.config/openchamber. Unknown preference schema versions are left untouched.

@@ -158,7 +158,7 @@ function render() {
   element("h2", "OpenCode & OpenChamber models", models);
   element(
     "p",
-    "Sync uses Zen’s friendly names, adds current models, and removes entries missing from the gateway catalog. Custom names, variants, and explicit aliases are preserved.",
+    "Sync uses Zen’s friendly names and removes unavailable local models and their favorites. Custom names, variants, explicit aliases, and other providers’ favorites are preserved.",
     models,
     "muted",
   );

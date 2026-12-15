@@ -26,6 +26,7 @@ import {
   parseConfig,
   edit,
   mergeCatalog,
+  pruneLocalFavorites,
   newer,
   assetName,
   validateArchiveEntries,
@@ -578,6 +579,31 @@ export async function syncModels() {
     await backup(s.providerPath);
     await atomic(s.providerPath, merged.text, original);
   }
+  const providerConfig = parseConfig(merged.text);
+  const models = providerConfig.providers?.opencode2api?.models ?? providerConfig.provider?.opencode2api?.models;
+  const available = new Set<string>(Object.keys(models));
+  const removedFavorites = new Set<string>();
+  const openchamberDir = process.env.OPENCHAMBER_DATA_DIR
+    ? path.resolve(process.env.OPENCHAMBER_DATA_DIR)
+    : path.join(os.homedir(), ".config", "openchamber");
+  // The current profile is authoritative. Clean its legacy mirror as well so
+  // an older OpenChamber build cannot resurrect removed local favorites.
+  for (const name of ["preferences.json", "settings.json"]) {
+    const file = path.join(openchamberDir, name);
+    let originalFavorites: string;
+    try {
+      originalFavorites = await readFile(file, "utf8");
+    } catch (error: any) {
+      if (error.code === "ENOENT") continue;
+      throw error;
+    }
+    const cleaned = pruneLocalFavorites(originalFavorites, available, name === "preferences.json");
+    if (cleaned.text !== originalFavorites) {
+      await backup(file);
+      await atomic(file, cleaned.text, originalFavorites);
+      cleaned.removed.forEach((id) => removedFavorites.add(id));
+    }
+  }
   const result = {
     at: new Date().toISOString(),
     providerPath: s.providerPath,
@@ -585,6 +611,7 @@ export async function syncModels() {
     count: merged.count,
     added: merged.added,
     removed: merged.removed,
+    removedFavorites: [...removedFavorites],
     changed: merged.text !== original,
   };
   await atomic(path.join(stateDir, "sync.json"), JSON.stringify(result));
