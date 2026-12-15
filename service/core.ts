@@ -45,7 +45,7 @@ export function assetName(platform: string, arch: string, tag: string) {
     );
   return `opencode2api_${tag}_${platform === "win32" ? "windows" : platform}_${arch === "x64" ? "amd64" : "arm64"}.${platform === "win32" ? "zip" : "tar.gz"}`;
 }
-export function mergeCatalog(text: string, rows: any[]) {
+export function mergeCatalog(text: string, rows: any[], previousNames: Record<string, string[]> = {}) {
   if (!Array.isArray(rows) || !rows.length || rows.length > 10000)
     throw new Error("Empty or invalid catalog; existing models preserved.");
   const c = parseConfig(text);
@@ -66,6 +66,7 @@ export function mergeCatalog(text: string, rows: any[]) {
     );
   let result = text;
   const added: string[] = [];
+  const managedNames: Record<string, string[]> = {};
   for (const row of rows) {
     if (!row || typeof row.id !== "string" || !row.id.trim())
       throw new Error("Invalid model entry; no changes saved.");
@@ -75,6 +76,18 @@ export function mergeCatalog(text: string, rows: any[]) {
     const m = structuredClone(
       prior ?? (key === "providers" ? { modelID: id, name: id } : { name: id }),
     );
+    const tracked = Array.isArray(previousNames[id])
+      ? previousNames[id]!.filter((name) => typeof name === "string")
+      : [];
+    const friendlyName = typeof row.name === "string" && row.name.trim()
+      ? row.name.trim()
+      : null;
+    if (!prior?.name || prior.name === id || tracked.includes(prior.name)) {
+      if (friendlyName) m.name = friendlyName;
+      managedNames[id] = [...new Set([...tracked, m.name].filter((name) => typeof name === "string"))];
+    } else if (tracked.length) {
+      managedNames[id] = tracked;
+    }
     if (!prior) added.push(id);
     for (const [source, dest] of [
       ["context_window", "context"],
@@ -125,9 +138,19 @@ export function mergeCatalog(text: string, rows: any[]) {
         );
     }
   }
+  const available = new Set(rows.map((row) => row.id));
+  const removed: string[] = [];
+  for (const [id, model] of Object.entries<any>(p.models ?? {})) {
+    // Explicit aliases are user configuration. Only prune direct catalog entries.
+    if ((model?.modelID ?? model?.id ?? id) !== id || available.has(id)) continue;
+    result = edit(result, [key, "opencode2api", "models", id], undefined);
+    removed.push(id);
+  }
   return {
     text: result,
     added,
+    removed,
+    managedNames,
     count: Object.keys(parseConfig(result)[key].opencode2api.models).length,
   };
 }

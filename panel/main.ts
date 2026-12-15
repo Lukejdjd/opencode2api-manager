@@ -158,7 +158,7 @@ function render() {
   element("h2", "OpenCode & OpenChamber models", models);
   element(
     "p",
-    "Add provider connects this gateway to OpenCode and OpenChamber once. After setup, use Sync now to refresh models. Custom names, variants, and missing models are preserved.",
+    "Sync uses Zen’s friendly names, adds current models, and removes entries missing from the gateway catalog. Custom names, variants, and explicit aliases are preserved.",
     models,
     "muted",
   );

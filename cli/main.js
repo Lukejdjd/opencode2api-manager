@@ -2946,7 +2946,7 @@ function assetName(platform, arch, tag) {
     throw new Error("Windows ARM64 requires an x64 Node runtime (upstream publishes Windows x64).");
   return `opencode2api_${tag}_${platform === "win32" ? "windows" : platform}_${arch === "x64" ? "amd64" : "arm64"}.${platform === "win32" ? "zip" : "tar.gz"}`;
 }
-function mergeCatalog(text, rows) {
+function mergeCatalog(text, rows, previousNames = {}) {
   if (!Array.isArray(rows) || !rows.length || rows.length > 1e4)
     throw new Error("Empty or invalid catalog; existing models preserved.");
   const c = parseConfig(text);
@@ -2959,6 +2959,7 @@ function mergeCatalog(text, rows) {
     throw new Error("Only the local opencode2api provider at port 8080 is supported.");
   let result = text;
   const added = [];
+  const managedNames = {};
   for (const row of rows) {
     if (!row || typeof row.id !== "string" || !row.id.trim())
       throw new Error("Invalid model entry; no changes saved.");
@@ -2966,6 +2967,15 @@ function mergeCatalog(text, rows) {
     if (prior && (prior.modelID ?? prior.id ?? id) !== id)
       continue;
     const m = structuredClone(prior ?? (key === "providers" ? { modelID: id, name: id } : { name: id }));
+    const tracked = Array.isArray(previousNames[id]) ? previousNames[id].filter((name) => typeof name === "string") : [];
+    const friendlyName = typeof row.name === "string" && row.name.trim() ? row.name.trim() : null;
+    if (!prior?.name || prior.name === id || tracked.includes(prior.name)) {
+      if (friendlyName)
+        m.name = friendlyName;
+      managedNames[id] = [...new Set([...tracked, m.name].filter((name) => typeof name === "string"))];
+    } else if (tracked.length) {
+      managedNames[id] = tracked;
+    }
     if (!prior)
       added.push(id);
     for (const [source, dest] of [
@@ -3006,9 +3016,19 @@ function mergeCatalog(text, rows) {
         result = edit(result, [key, "opencode2api", "models", id, field], value);
     }
   }
+  const available = new Set(rows.map((row) => row.id));
+  const removed = [];
+  for (const [id, model] of Object.entries(p.models ?? {})) {
+    if ((model?.modelID ?? model?.id ?? id) !== id || available.has(id))
+      continue;
+    result = edit(result, [key, "opencode2api", "models", id], undefined);
+    removed.push(id);
+  }
   return {
     text: result,
     added,
+    removed,
+    managedNames,
     count: Object.keys(parseConfig(result)[key].opencode2api.models).length
   };
 }
@@ -3849,9 +3869,26 @@ async function gatewayKey(s) {
   return key;
 }
 async function catalog(s) {
-  return (await request("http://127.0.0.1:8080/v1/models", {
+  const rows = (await request("http://127.0.0.1:8080/v1/models", {
     headers: { Authorization: `Bearer ${await gatewayKey(s)}` }
   })).data;
+  if (!Array.isArray(rows) || !rows.length)
+    return rows;
+  try {
+    const zen = await request("https://opencode.ai/inference/v1/models");
+    if (!Array.isArray(zen.data))
+      return rows;
+    const names = new Map;
+    for (const row of zen.data)
+      if (typeof row?.id === "string" && typeof row.name === "string" && row.name.trim())
+        names.set(row.id, row.name.trim());
+    return rows.map((row) => ({
+      ...row,
+      name: names.get(row?.id) ?? row?.name
+    }));
+  } catch {
+    return rows;
+  }
 }
 var releaseCache = null;
 async function release(force = false) {
@@ -3939,7 +3976,18 @@ async function syncModels() {
   const s = await settings();
   const rows = await catalog(s);
   const original = await readFile2(s.providerPath, "utf8");
-  const merged = mergeCatalog(original, rows);
+  const namesPath = path3.join(stateDir, "model-names.json");
+  let previousNames = {};
+  try {
+    const saved = JSON.parse(await readFile2(namesPath, "utf8"));
+    if (saved.providerPath === s.providerPath && saved.names && typeof saved.names === "object")
+      previousNames = saved.names;
+  } catch {}
+  const merged = mergeCatalog(original, rows, previousNames);
+  await atomic(namesPath, JSON.stringify({
+    providerPath: s.providerPath,
+    names: merged.managedNames
+  }));
   if (merged.text !== original) {
     await backup(s.providerPath);
     await atomic(s.providerPath, merged.text, original);
@@ -3950,6 +3998,7 @@ async function syncModels() {
     configPath: s.configPath,
     count: merged.count,
     added: merged.added,
+    removed: merged.removed,
     changed: merged.text !== original
   };
   await atomic(path3.join(stateDir, "sync.json"), JSON.stringify(result));
@@ -3980,7 +4029,12 @@ async function connectProvider(legacy = false) {
     models: {}
   };
   let next = edit(original, [legacy ? "provider" : "providers", "opencode2api"], provider);
-  next = mergeCatalog(next, await catalog(s)).text;
+  const merged = mergeCatalog(next, await catalog(s));
+  next = merged.text;
+  await atomic(path3.join(stateDir, "model-names.json"), JSON.stringify({
+    providerPath: s.providerPath,
+    names: merged.managedNames
+  }));
   if (existsSync(s.providerPath))
     await backup(s.providerPath);
   await atomic(s.providerPath, next, existsSync(s.providerPath) ? original : undefined);

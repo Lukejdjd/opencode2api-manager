@@ -6,7 +6,7 @@ A local manager for [opencode2api](https://github.com/jasonxu114514/opencode2api
 - Install the official gateway from scratch on macOS or Windows x64, with SHA-256 verification.
 - Start, stop, restart, update, and restore the previous binary if update readiness fails.
 - Configure the built-in WARP pool; show active, standby, and cooling exits.
-- Add/sync the OpenCode provider and its model limits/capabilities, preserving JSONC comments, custom names, variants, and missing models.
+- Add/sync the OpenCode provider and its model limits/capabilities, preserving JSONC comments, custom names, variants, and explicit model aliases.
 - Automatically sync every five minutes while OpenChamber is running, when enabled. Standalone users can install the server plugin or run `watch`.
 - Inspect selected structured log fields without exposing API keys or conversation content.
 
@@ -101,7 +101,7 @@ Settings can also be set with `node cli/main.js settings '<JSON>'` (PowerShell: 
 - Node/Electron built-ins only at runtime; neither Bun nor Python is needed by the installed extension.
 - Automatic sync/update checks in the extension need OpenChamber running. Version checks are cached for one hour. Work Status refreshes while visible; opening/refreshing the panel also checks cached state. No OS notifications or agent tasks are created.
 - The badge is a manager rail badge, not an update badge on OpenChamber's built-in provider card. The Work Status section can show a newer gateway release without opening the panel.
-- Sync only adds/refreshes discovered entries. Removed/temporarily missing models and manual overrides remain; delete retired entries yourself.
+- Sync adds and refreshes discovered entries and removes direct model entries missing from a valid, nonempty gateway catalog. Explicit aliases and settings for available models remain. Empty or invalid catalogs leave the config untouched.
 - Sync respects custom names/variants/other fields, but deliberately refreshes discovered limits and input/output/tool capabilities. Redirected `modelID` entries are left alone.
 - It cannot remove upstream rate limits. Rotating exits may share exhausted quota. Upstream behavior can change.
 - Applying WARP settings, stopping, restarting, or updating interrupts active requests. Updates verify binary readiness, not a paid inference call. Only the previous binary is restored on update failure; a private pre-update configuration backup is kept separately.
@@ -122,3 +122,8 @@ GitHub Actions runs checks on macOS, Windows and Linux. The Windows job addition
 ## Licenses
 
 This manager is MIT-licensed; bundled dependency notices are in THIRD_PARTY_NOTICES.txt. opencode2api is a separate GPL-3.0 project downloaded from its official release. The manager does not redistribute or modify its binary. Cloudflare's terms apply to WARP.
+
+
+Model names are obtained from Zen's public inference catalog and matched by model ID. This lookup only supplies labels; the local gateway remains the authority for which models are available. A name lookup failure leaves existing names in place and still permits local catalog synchronization.
+
+The Manager records generated labels in its private model-names.json state file so later official renames can be applied while preserving user edits. Names are written before the provider config with both the previous and replacement generated labels retained, allowing retries after a partial write.

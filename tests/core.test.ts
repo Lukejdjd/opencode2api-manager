@@ -27,8 +27,8 @@ const config =
       },
     },
   });
-test("sync preserves comments, names, variants, disabled flags, absent models and other providers", () => {
-  const result = mergeCatalog(config, [
+test("sync removes stale entries and preserves available overrides, aliases and other providers", () => {
+  const rows = [
     {
       id: "old",
       context_window: 200,
@@ -37,7 +37,8 @@ test("sync preserves comments, names, variants, disabled flags, absent models an
     },
     { id: "new", context_window: 500 },
     { id: "redirect", context_window: 1 },
-  ]);
+  ];
+  const result = mergeCatalog(config, rows);
   const c = parseConfig(result.text);
   const x = c.providers.opencode2api.models;
   expect(result.text).toContain("// keep this comment");
@@ -47,12 +48,13 @@ test("sync preserves comments, names, variants, disabled flags, absent models an
   expect(x.old.variants).toEqual([{ id: "high" }]);
   expect(x.old.disabled).toBe(true);
   expect(x.old.limit.context).toBe(200);
-  expect(x.gone).toEqual({ name: "Keep" });
+  expect(x.gone).toBeUndefined();
+  expect(result.removed).toEqual(["gone"]);
   expect(x.redirect.limit.context).toBe(999);
   expect(result.added).toEqual(["new"]);
   expect(x.new.modelID).toBe("new");
   expect(
-    mergeCatalog(result.text, [{ id: "new", context_window: 500 }]).text,
+    mergeCatalog(result.text, rows).text,
   ).toBe(result.text);
 });
 test("v1 config uses v1 capabilities", () => {
@@ -60,15 +62,17 @@ test("v1 config uses v1 capabilities", () => {
     provider: {
       opencode2api: {
         options: { baseURL: "http://127.0.0.1:8080/v1" },
-        models: {},
+        models: { retired: { name: "Retired" } },
       },
     },
   };
-  const x = parseConfig(
-    mergeCatalog(JSON.stringify(c), [
+  const merged = mergeCatalog(JSON.stringify(c), [
       { id: "m", metadata: { tool_call: true, input_modalities: ["text"] } },
-    ]).text,
-  ).provider.opencode2api.models.m;
+    ]);
+  expect(merged.removed).toEqual(["retired"]);
+  const models = parseConfig(merged.text).provider.opencode2api.models;
+  expect(models.retired).toBeUndefined();
+  const x = models.m;
   expect(x.tool_call).toBe(true);
   expect(x.modalities.input).toEqual(["text"]);
   expect(x.capabilities).toBeUndefined();
@@ -78,6 +82,27 @@ test("empty or malformed discovery is refused", () => {
   expect(() => mergeCatalog(config, [{}])).toThrow();
   expect(() => mergeCatalog("{}", [{ id: "x" }])).toThrow();
   expect(() => parseConfig("{bad")).toThrow();
+});
+test("friendly labels migrate raw IDs and follow upstream renames without overwriting custom names", () => {
+  const text = JSON.stringify({
+    providers: { opencode2api: {
+      settings: { baseURL: "http://127.0.0.1:8080/v1" },
+      models: { m: { name: "m", variants: [{ id: "high" }] }, custom: { name: "My preferred label" } },
+    } },
+  });
+  const first = mergeCatalog(text, [{ id: "m", name: "Model One" }, { id: "custom", name: "Official label" }]);
+  const firstModels = parseConfig(first.text).providers.opencode2api.models;
+  expect(firstModels.m.name).toBe("Model One");
+  expect(firstModels.custom.name).toBe("My preferred label");
+  const renamed = mergeCatalog(first.text, [{ id: "m", name: "Model Two" }, { id: "custom", name: "Official label" }], first.managedNames);
+  const models = parseConfig(renamed.text).providers.opencode2api.models;
+  expect(models.m.name).toBe("Model Two");
+  expect(models.m.variants).toEqual([{ id: "high" }]);
+  // Metadata is written before config. Either side of a failed write remains recognizable.
+  expect(parseConfig(mergeCatalog(first.text, [{ id: "m", name: "Model Three" }], renamed.managedNames).text).providers.opencode2api.models.m.name).toBe("Model Three");
+  const custom = first.text.replace('"Model One"', '"My custom model"');
+  expect(parseConfig(mergeCatalog(custom, [{ id: "m", name: "Model Two" }], first.managedNames).text).providers.opencode2api.models.m.name).toBe("My custom model");
+  expect(parseConfig(mergeCatalog(renamed.text, [{ id: "m" }], renamed.managedNames).text).providers.opencode2api.models.m.name).toBe("Model Two");
 });
 test("versions compare numerically and reject prereleases", () => {
   expect(newer("v1.4.10", "v1.4.7")).toBe(true);

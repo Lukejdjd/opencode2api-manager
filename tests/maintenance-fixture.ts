@@ -20,6 +20,7 @@ export function fixtureRunner(directory: string) {
         at: new Date().toISOString(),
         count: 1,
         added: [],
+      removed: [],
         changed: false,
         providerPath: s.providerPath,
         configPath: s.configPath,

@@ -440,11 +440,28 @@ async function gatewayKey(s: Settings) {
   return key;
 }
 async function catalog(s: Settings) {
-  return (
+  const rows = (
     await request("http://127.0.0.1:8080/v1/models", {
       headers: { Authorization: `Bearer ${await gatewayKey(s)}` },
     })
   ).data;
+  if (!Array.isArray(rows) || !rows.length) return rows;
+  // Names enrich the gateway's list. Zen must never add unavailable models.
+  try {
+    const zen = await request("https://opencode.ai/inference/v1/models");
+    if (!Array.isArray(zen.data)) return rows;
+    const names = new Map<string, string>();
+    for (const row of zen.data)
+      if (typeof row?.id === "string" && typeof row.name === "string" && row.name.trim())
+        names.set(row.id, row.name.trim());
+    return rows.map((row: any) => ({
+      ...row,
+      name: names.get(row?.id) ?? row?.name,
+    }));
+  } catch {
+    // A name lookup failure must not prevent local catalog synchronization.
+    return rows;
+  }
 }
 let releaseCache: any = null;
 export async function release(force = false) {
@@ -544,7 +561,19 @@ export async function syncModels() {
   const s = await settings();
   const rows = await catalog(s);
   const original = await readFile(s.providerPath, "utf8");
-  const merged = mergeCatalog(original, rows);
+  const namesPath = path.join(stateDir, "model-names.json");
+  let previousNames = {};
+  try {
+    const saved = JSON.parse(await readFile(namesPath, "utf8"));
+    if (saved.providerPath === s.providerPath && saved.names && typeof saved.names === "object")
+      previousNames = saved.names;
+  } catch {}
+  const merged = mergeCatalog(original, rows, previousNames);
+  // Persist both old and new managed labels first. A failed config write can
+  // then be retried without mistaking either generated label for a custom name.
+  await atomic(namesPath, JSON.stringify({
+    providerPath: s.providerPath, names: merged.managedNames,
+  }));
   if (merged.text !== original) {
     await backup(s.providerPath);
     await atomic(s.providerPath, merged.text, original);
@@ -555,6 +584,7 @@ export async function syncModels() {
     configPath: s.configPath,
     count: merged.count,
     added: merged.added,
+    removed: merged.removed,
     changed: merged.text !== original,
   };
   await atomic(path.join(stateDir, "sync.json"), JSON.stringify(result));
@@ -590,7 +620,11 @@ export async function connectProvider(legacy = false) {
     [legacy ? "provider" : "providers", "opencode2api"],
     provider,
   );
-  next = mergeCatalog(next, await catalog(s)).text;
+  const merged = mergeCatalog(next, await catalog(s));
+  next = merged.text;
+  await atomic(path.join(stateDir, "model-names.json"), JSON.stringify({
+    providerPath: s.providerPath, names: merged.managedNames,
+  }));
   if (existsSync(s.providerPath)) await backup(s.providerPath);
   await atomic(
     s.providerPath,
